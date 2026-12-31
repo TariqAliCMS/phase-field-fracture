@@ -71,12 +71,10 @@ crack is shown in red on the grain structure (Section 4).
   rate-dependent (viscous) update; damage never heals.
 - **Brittle material:** isotropic linear elasticity, E′ = 8163, ν = 0.3.
 - **Ductile material:** the same elasticity plus von Mises (J2) plasticity with
-  linear hardening, H = 100, solved by radial return. The plastic work is added
+  linear hardening, H = 100. The plastic work is added
   to the energy that drives damage.
 - **Strength:** the AT1 cohesive strength of the grains is σ<sub>c</sub> = 27.7.
-- **Mechanics:** plane strain, spectral (FFT) solver with a rotated finite-difference
-  derivative, periodic cell, preconditioned conjugate gradients. The code runs on
-  the GPU (CUDA, cuFFT).
+- **Mechanics:** plane strain, periodic cell, solved on the GPU.
 - **Sample:** 768 × 192 cells, notch 64 cells long in the middle of the cell, both
   tips free to grow.
 - **Load, fixed grip** (Sections 3 and 4): a mean strain ε<sub>yy</sub> is applied
@@ -200,10 +198,10 @@ strain (Section 6) on the cell 768 × 192, cell size h = 1, notch length L = 64,
 G<sub>c</sub> = 1, ℓ = 4, η = 1, dε/dt = 5 × 10⁻⁷. The brittle single crystal
 peaks at σ = 9.30.
 
-How the reference lines were calculated (no fitting, solver unchanged):
+How the reference lines were calculated (no fitting, model unchanged):
 
-- **Elastic solves with a frozen crack.** The same solver, with the damage frozen
-  (η = 10³⁰) and stopped after the first elastic solve, at fixed strain, for a
+- **Elastic solves with a frozen crack.** The same model, with the damage held
+  fixed (elastic solve only), at fixed strain, for a
   straight slit of L = 48–92 cells.
 - **Energy release.** For a periodic cell with prescribed mean strain and zero
   mean σ<sub>xx</sub>, the elastic energy is U = ½ V σ̄<sub>yy</sub> ε. Both tips
@@ -223,7 +221,7 @@ How the reference lines were calculated (no fitting, solver unchanged):
   d = 0.9 or d = 0.1 instead gives 73.4 or 84.5 cells, peak 9.31 or 8.91
   (shaded). The measured 9.30 lies inside this range.
 - **No grid correction.** The energy of the fully formed damage band, from the
-  discrete form of the AT1 energy used in the code,
+  AT1 energy on the grid,
   (3G<sub>c</sub>/8)Σ[d/ℓ + ℓ|∇d|²], divided by the crack length, is
   0.999 G<sub>c</sub> along the grown crack. The effective toughness on this grid
   equals the nominal one to 0.1 %, so no correction is applied.
@@ -252,38 +250,23 @@ below are in the original cells.
 
 ### Model checks
 
-These checks test the solver piece by piece against closed-form or one-point
-results. No solver setting was changed and no number was fitted.
+These checks test the model piece by piece against closed-form or one-point
+results. No model setting was changed and no number was fitted.
 
-<p align="center"><img src="figures/fig9_check_crack_profile.png" width="75%"></p>
+<p align="center"><img src="figures/fig9_check_j2_stress_strain.png" width="75%"></p>
 
-**Figure 9. Crack profile.** Damage across the grown crack (last frame of the
-brittle single-crystal rising-strain run, 768 × 192, averaged over columns
-450–550) against the AT1 profile (1 − |s|/2ℓ)², ℓ = 4. Integrating the
-simulated profile gives a fracture energy Γ = 0.9989 G<sub>c</sub>, so the grid
-adds no measurable error to G<sub>c</sub>.
-
-<p align="center"><img src="figures/fig10_check_long_crack.png" width="75%"></p>
-
-**Figure 10. Griffith threshold.** Long notch (256 cells) in a 768 × 192 cell,
-fixed grip, brittle. At G = 1.05 G<sub>c</sub> the crack grows at a steady speed
-until the run ended at 40 cells; at G = 0.95 G<sub>c</sub> it moves less than
-one cell (the damage profile forming) and then stays put up to t = 3000.
-
-<p align="center"><img src="figures/fig11_check_j2_stress_strain.png" width="75%"></p>
-
-**Figure 11. J2 plasticity, damage off.** Uniform 16 × 16 cell, no crack, damage
+**Figure 9. J2 plasticity, damage off.** Uniform 16 × 16 cell, no crack, damage
 switched off, ⟨σ<sub>xx</sub>⟩ = 0, ε<sub>zz</sub> = 0 (plane strain), linear
 hardening h<sub>p</sub> = 100, slowly rising ε<sub>yy</sub>. The elastic part is
 the same for all three runs and is shown once in grey. Before yield the theory
 line is σ<sub>yy</sub> = E′ε<sub>yy</sub>; after yield it is an independent
-one-point calculation (radial return with a Newton loop on ε<sub>xx</sub> that
-keeps σ<sub>xx</sub> = 0), not a simple formula. Yield stress and the stress at
+one-point calculation of the same plasticity law with σ<sub>xx</sub> = 0, not a
+simple formula. Yield stress and the stress at
 ε<sub>yy</sub> = 0.005 agree within 0.015 %.
 
-<p align="center"><img src="figures/fig12_check_start_of_damage.png" width="75%"></p>
+<p align="center"><img src="figures/fig10_check_start_of_damage.png" width="75%"></p>
 
-**Figure 12. Start of damage.** The same cell with damage on (η = 1). Damage can
+**Figure 10. Start of damage.** The same cell with damage on (η = 1). Damage can
 only start where ψ<sub>e</sub> + W<sub>p</sub> reaches 3G<sub>c</sub>/(16ℓ). Lines:
 ψ<sub>e</sub> + W<sub>p</sub> from the one-point calculation. Points: the
 simulation's own ψ<sub>e</sub> + W<sub>p</sub> at the first step with φ > 0,
@@ -291,6 +274,21 @@ taken as the work ∫σ<sub>yy</sub> dε<sub>yy</sub> from its saved stress and
 strain (exact for this cell). Every point is within 0.05 % of the threshold,
 and the step before it is below the threshold. The stress at the start of damage
 is 17.46, 20.69, 24.94 and 27.66 for σ<sub>y</sub> = 15, 18, 22 and 30.
+
+<p align="center"><img src="figures/fig11_check_crack_profile.png" width="75%"></p>
+
+**Figure 11. Crack profile.** Damage across the grown crack (last frame of the
+brittle single-crystal rising-strain run, 768 × 192, averaged over columns
+450–550) against the AT1 profile (1 − |s|/2ℓ)², ℓ = 4. Integrating the
+simulated profile gives a fracture energy Γ = 0.9989 G<sub>c</sub>, so the grid
+adds no measurable error to G<sub>c</sub>.
+
+<p align="center"><img src="figures/fig12_check_long_crack.png" width="75%"></p>
+
+**Figure 12. Griffith threshold.** Long notch (256 cells) in a 768 × 192 cell,
+fixed grip, brittle. At G = 1.05 G<sub>c</sub> the crack grows at a steady speed
+until the run ended at 40 cells; at G = 0.95 G<sub>c</sub> it moves less than
+one cell (the damage profile forming) and then stays put up to t = 3000.
 
 ## 6. Stress–strain response
 
@@ -389,8 +387,8 @@ the crack tip along the boundaries, and drops each time the crack jumps.
 - **The plastic band is only 1–2 cells wide** at this resolution. The half-cell
   grid test shows its width, Γ and the speed ratio are converged, but its shape
   inside the band is only just resolved, and along the
-  wake the plastic strain alternates cell to cell (a known artefact of the rotated
-  derivative); Figure 2 is therefore averaged along the wake.
+  wake the plastic strain alternates cell to cell (a numerical artefact);
+  Figure 2 is therefore averaged along the wake.
 - **Units are dimensionless:** stresses in the units of the stiffness
   (C<sub>11</sub> = 10000), lengths in cells, time in units of the damage viscosity.
 
