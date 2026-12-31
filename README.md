@@ -39,14 +39,9 @@ opens.
 boundaries (G<sub>c</sub> = 0.05 at the boundary centre), G = 0.8 G<sub>c</sub>. The
 crack is shown in red on the grain structure (Section 4).
 
-<p align="center"><img src="figures/stress_strain_pair_polycrystal_gc0.05.gif" width="100%"></p>
-
-**Animation 5.** Weak boundaries: brittle, σ<sub>y</sub> = 22 and σ<sub>y</sub> = 10
-under the same rising strain. The softest material breaks first.
-
 <p align="center"><img src="figures/stress_strain_field_polycrystal_brittle_gc0.05.gif" width="100%"></p>
 
-**Animation 6.** Stress and strain in the brittle polycrystal with weak
+**Animation 5.** Stress and strain in the brittle polycrystal with weak
 boundaries. Grain boundaries are drawn faintly. The stress peak travels with
 the crack tip along the boundaries, and drops each time the crack jumps.
 
@@ -326,9 +321,8 @@ one cell (the damage profile forming) and then stays put up to t = 3000.
 ## 6. Stress–strain response
 
 The same samples were loaded again under a slowly rising strain (Section 2), to
-record the full stress–strain curve up to complete separation. Animations 2, 3, 5
-and 6 at the top of the page show the crack and the point it has reached on the
-curve at the same moment.
+record the full stress–strain curve up to complete separation. Animations 2, 3 and 5
+at the top of the page show the crack and the stress and strain during these runs.
 
 ### Single crystal
 
