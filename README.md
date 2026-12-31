@@ -115,7 +115,7 @@ and the plastic strain is frozen. A lower yield stress gives more plastic strain
 not a wider wake. On a grid with half the cell size the band keeps the same
 physical width (it becomes two cells wide), so the width is not a grid artefact.
 
-<p align="center"><img src="figures/fig3_speed_vs_load.png" width="75%"></p>
+<p align="center"><img src="figures/fig3_crack_speed_vs_load.png" width="75%"></p>
 
 **Figure 3.** Brittle crack speed against the applied load (four runs,
 G = 1.05–2.0 G<sub>c</sub>, single crystal, notch 192 cells). A straight line through
