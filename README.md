@@ -47,9 +47,10 @@ the crack tip along the boundaries, and drops each time the crack jumps.
 5. [Polycrystal](#5-polycrystal)
 6. [Limits](#6-limits)
 7. [Data](#data)
-   - Detailed pages: [theory](docs/theory.md) · [model checks](docs/model_checks.md)
 8. [Code](#code)
 9. [Author](#author)
+
+**Detailed pages:** [full theory](docs/theory.md) · [model checks in detail](docs/model_checks.md)
 
 ---
 
