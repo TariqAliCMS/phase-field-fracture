@@ -133,14 +133,12 @@ and the plastic strain is frozen. A lower yield stress gives more plastic strain
 not a wider wake. On a grid with half the cell size the band keeps the same
 physical width (it becomes two cells wide), so the width is not a grid artefact.
 
-<p align="center"><img src="figures/fig3_growth_and_speed_vs_load.png" width="75%"></p>
+<p align="center"><img src="figures/fig3_speed_vs_load_simple.png" width="70%"></p>
 
-**Figure 3.** Brittle crack at four loads, G = 1.05–2.0 G<sub>c</sub> (single crystal,
-notch 192 cells, fixed grip). (a) Crack growth against time: each crack grows at a
-steady rate, faster at higher load. (b) That rate, the slope of each line in (a),
-against the load. A straight line through the two lowest loads reaches zero speed
-at G = 0.995 G<sub>c</sub> (triangle), within 0.5 % of the Griffith value G = G<sub>c</sub>
-(dashed): below it a crack does not grow.
+**Figure 3.** Steady crack speed of the brittle single crystal at four loads,
+G = 1.05–2.0 G<sub>c</sub> (notch 192 cells, fixed grip). The dashed line through the
+two lowest loads reaches zero speed at G = 0.995 G<sub>c</sub> (triangle), within
+0.5 % of the Griffith value G = G<sub>c</sub>: below it a crack does not grow.
 
 ## 4. Polycrystal
 
