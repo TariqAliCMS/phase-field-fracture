@@ -113,8 +113,8 @@ $$G-\Gamma=\eta\,I\,v,\qquad I=\int\Big(\frac{\partial\varphi}{\partial x}\Big)^
 
 **Plasticity (ductile material).** Von Mises (J2) with yield stress σ<sub>y</sub> and
 linear hardening H = 100: a point yields when the von Mises stress of the undamaged
-material reaches σ<sub>y</sub> + Hp, and its stress is returned to the yield surface
-(radial return). Plastic flow keeps the volume, so in plane strain the elastic
+material reaches σ<sub>y</sub> + Hp, and its stress then stays on the yield surface.
+Plastic flow keeps the volume, so in plane strain the elastic
 strain in z is not zero and is kept in ψ<sub>e</sub>. The plastic work
 W<sub>p</sub> = σ<sub>y</sub>p + ½Hp² is stored and feeds the crack, so a ductile
 crack is driven by both elastic and plastic energy.
