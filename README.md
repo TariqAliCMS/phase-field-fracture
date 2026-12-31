@@ -15,17 +15,9 @@ clock. The ductile crack (bottom, σ<sub>y</sub> = 22) drags a plastic wake (pur
 core) and runs at less than half the brittle speed. The thin section in the middle
 of the ductile crack is the original notch, cut before any load was applied.
 
-<p align="center"><img src="figures/stress_strain_pair_single_crystal_v2.gif" width="100%"></p>
-
-**Animation 2.** Brittle and ductile (σ<sub>y</sub> = 22) single crystal under the
-same rising strain. The ductile crack starts later, at a higher stress, and
-carries a purple plastic wake. Once started, both cracks advance at the same rate
-per unit of applied strain (120–130 cells per 10⁻⁴): under a rising strain the
-loading rate, not the material, sets the crack speed.
-
 <p align="center"><img src="figures/stress_strain_field_single_crystal_ductile_sy22_v2.gif" width="100%"></p>
 
-**Animation 3.** Stress σ<sub>yy</sub> (top) and strain ε<sub>yy</sub> (middle) in
+**Animation 2.** Stress σ<sub>yy</sub> (top) and strain ε<sub>yy</sub> (middle) in
 the ductile single crystal (σ<sub>y</sub> = 22). The white line marks the crack
 (damage 0.9). The stress concentrates at the two tips and is released behind
 them; the strain is largest inside the crack band, where the broken material
@@ -35,13 +27,13 @@ opens.
 
 <p align="center"><img src="figures/polycrystal_brittle_vs_ductile_bright.gif" width="100%"></p>
 
-**Animation 4.** The same 24 random grains, the same load, three materials: weak
+**Animation 3.** The same 24 random grains, the same load, three materials: weak
 boundaries (G<sub>c</sub> = 0.05 at the boundary centre), G = 0.8 G<sub>c</sub>. The
 crack is shown in red on the grain structure (Section 4).
 
 <p align="center"><img src="figures/stress_strain_field_polycrystal_brittle_gc0.05_v2.gif" width="100%"></p>
 
-**Animation 5.** Stress and strain in the brittle polycrystal with weak
+**Animation 4.** Stress and strain in the brittle polycrystal with weak
 boundaries. Grain boundaries are drawn faintly. The stress peak travels with
 the crack tip along the boundaries, and drops each time the crack jumps.
 
@@ -152,7 +144,7 @@ at G = 0.995 G<sub>c</sub> (triangle), within 0.5 % of the Griffith value G = G<
 
 ## 4. Polycrystal
 
-**Weak boundaries (Animation 4).** G<sub>c</sub> = 0.05 at the boundary centre,
+**Weak boundaries (Animation 3).** G<sub>c</sub> = 0.05 at the boundary centre,
 G = 0.8 G<sub>c</sub>. The load is below the grain toughness, so a crack can only
 grow along boundaries.
 
@@ -321,8 +313,8 @@ one cell (the damage profile forming) and then stays put up to t = 3000.
 ## 6. Stress–strain response
 
 The same samples were loaded again under a slowly rising strain (Section 2), to
-record the full stress–strain curve up to complete separation. Animations 2, 3 and 5
-at the top of the page show the crack and the stress and strain during these runs.
+record the full stress–strain curve up to complete separation. Animations 2 and 4
+at the top of the page show the stress and strain during these runs.
 
 ### Single crystal
 
@@ -345,6 +337,9 @@ notch 64 cells, dε/dt = 5 × 10⁻⁷. Each run starts at ε<sub>yy</sub> = 0.2
   brittle peak by √(Γ/Γ<sub>brittle</sub>) gives +4.8, +5.7 and +6.2 %, against
   +4.2, +4.5 and +5.0 % in the simulation: the wider band explains most of the
   higher peak.
+- Once started, the brittle and ductile cracks advance at the same rate per unit of
+  applied strain (120–130 cells per 10⁻⁴): under a rising strain the loading rate,
+  not the material, sets the crack speed.
 - The ductile curves end at 2 % of the peak, not at zero, only because of the stop
   criterion; the brittle stress drops past that level in a single step.
 
@@ -367,7 +362,7 @@ simulated.
   ε<sub>yy</sub> = 1.17 × 10⁻³.
 - **Weak boundaries, σ<sub>y</sub> = 22:** almost the same curve (peak 5.99) and a
   slightly later failure (1.23 × 10⁻³). Under fixed grip at G = 0.8 G<sub>c</sub>
-  this material arrests (Animation 4); under a rising strain the arrest only delays
+  this material arrests (Animation 3); under a rising strain the arrest only delays
   the next jump.
 - **Weak boundaries, σ<sub>y</sub> = 10:** fails first, at a peak of 5.43 (9 %
   below brittle) and full separation at 0.97 × 10⁻³. The grains yield before the
