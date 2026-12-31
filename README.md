@@ -47,6 +47,7 @@ the crack tip along the boundaries, and drops each time the crack jumps.
 5. [Polycrystal](#5-polycrystal)
 6. [Limits](#6-limits)
 7. [Data](#data)
+   - Detailed pages: [theory](docs/theory.md) · [model checks](docs/model_checks.md)
 8. [Code](#code)
 9. [Author](#author)
 
@@ -68,72 +69,41 @@ the crack tip along the boundaries, and drops each time the crack jumps.
 
 ## 2. Model
 
-**Fields.** Displacement **u**, crack field φ (0 intact, 1 broken) and, in the
-ductile case, the plastic strain ε<sup>p</sup> with its accumulated amount p.
+> The full formulation, with derivations and assumptions, is in
+> [docs/theory.md](docs/theory.md).
 
-**Energy.** Everything follows from one energy:
+- **Crack:** a phase field φ (0 intact, 1 broken) of AT1 type, 16 cells wide
+  (ℓ = 4). It grows at a finite rate and never heals. Broken material carries no
+  stress.
+- **Material:** isotropic elasticity in plane strain (E′ = 8163, ν = 0.3). The
+  ductile material adds von Mises plasticity (yield stress σ<sub>y</sub>,
+  hardening H = 100).
+- **What drives the crack:** the stored elastic energy ψ<sub>e</sub>, plus, in the
+  ductile material, the plastic work W<sub>p</sub>.
+- **Load:** the sample is pulled in y and free to contract in x. The load is given
+  as the energy release rate G = ½E′e²N<sub>y</sub> of a long crack, in units of the
+  toughness G<sub>c</sub>. It is either held fixed (*fixed grip*) or raised slowly
+  for stress–strain curves.
+- **Sample:** periodic cell 768 × 192 cells with a central notch of 64 cells; the
+  polycrystal has 24 random grains whose boundaries are bands of low G<sub>c</sub>.
 
-$$\Pi=\int_V g(\varphi)\,\big[\psi_e+W_p\big]\,dV+\int_V \frac{3G_c}{8}\Big[\frac{\varphi}{\ell}+\ell\,|\nabla\varphi|^2\Big]dV,\qquad g(\varphi)=(1-\varphi)^2+k$$
+The theory gives the results that Section 3 checks, in this order:
 
-- the first term is the energy stored in the material, softened by the crack
-  (k = 10⁻⁵ keeps a tiny stiffness in broken material); the stress is
-  σ = g(φ) σ̃, where σ̃ is the stress of the undamaged material;
-- the second term is the energy needed to make the crack (AT1 form, width ℓ = 4 cells);
-- ψ<sub>e</sub> is the elastic energy (isotropic, plane strain, E′ = 8163, ν = 0.3);
-  W<sub>p</sub> is the plastic work, zero for the brittle material.
-
-**Load.** The cell is pulled in y with mean strain e and is free to contract in x
-(⟨σ<sub>xx</sub>⟩ = 0). Far behind a long crack the material is unloaded, so the
-energy released per unit of crack growth is
-
-$$G=\tfrac12\,E'e^2N_y$$
-
-which is how the load is given (in units of G<sub>c</sub>). Either e is held fixed
-(*fixed grip*) or it rises slowly (dε/dt = 5 × 10⁻⁷) to record a stress–strain curve.
-
-**Damage.** The crack field moves down the energy at a finite rate and never heals:
-
-$$\eta\,\dot\varphi=2(1-\varphi)\,\psi_d-\frac{3G_c}{8\ell}+\frac34\nabla\cdot\big(G_c\,\ell\,\nabla\varphi\big),\qquad \dot\varphi\ge0$$
-
-with the driving energy ψ<sub>d</sub> = ψ<sub>e</sub> (brittle) or
-ψ<sub>e</sub> + W<sub>p</sub> (ductile). Three consequences are used below:
-
-- **start of damage:** a uniform region stays intact until
-  ψ<sub>d</sub> = 3G<sub>c</sub>/(16ℓ); for the brittle material this is a tensile
-  strength σ<sub>c</sub> = √(3E′G<sub>c</sub>/8ℓ) = 27.7;
-- **crack profile:** a grown crack has φ = (1 − |s|/2ℓ)², 4ℓ = 16 cells wide, and its
-  energy per unit length is exactly G<sub>c</sub>;
-- **crack speed:** in steady growth the energy left over is spent by the rate term,
-
-$$G-\Gamma=\eta\,I\,v,\qquad I=\int\Big(\frac{\partial\varphi}{\partial x}\Big)^2dV$$
-
-  where Γ is the energy of the damage band per unit length. A crack grows only if
-  G > Γ ≈ G<sub>c</sub> (Griffith), its speed rises in a straight line with G, and
-  anything that makes Γ larger makes the crack slower.
-
-**Plasticity (ductile material).** Von Mises (J2) with yield stress σ<sub>y</sub> and
-linear hardening H = 100: a point yields when the von Mises stress of the undamaged
-material reaches σ<sub>y</sub> + Hp, and its stress then stays on the yield surface.
-Plastic flow keeps the volume, so in plane strain the elastic
-strain in z is not zero and is kept in ψ<sub>e</sub>. The plastic work
-W<sub>p</sub> = σ<sub>y</sub>p + ½Hp² is stored and feeds the crack, so a ductile
-crack is driven by both elastic and plastic energy.
-
-**Polycrystal.** 24 random grains. Each boundary is a diffuse band (width
-parameter w = 2 cells) in which G<sub>c</sub> dips from 1 to a lower value at its
-centre. The boundaries do not move.
-
-**Sample.** Periodic cell 768 × 192 cells, central notch 64 cells, both tips free.
-
-**What Section 3 checks, in order:** the plasticity law (Fig 1), the start of
-damage (Fig 2), the crack profile and its energy (Fig 3), the Griffith threshold
-(Fig 4), the speed law (Fig 5) and the energy balance of a growing crack, in which
-every cell of new crack unloads the sample by the same amount (Fig 6).
+1. damage starts only where ψ<sub>e</sub> + W<sub>p</sub> reaches 3G<sub>c</sub>/(16ℓ)
+   (Figs 1–2);
+2. a grown crack has the profile (1 − |s|/2ℓ)², whose energy per unit length is
+   exactly G<sub>c</sub> (Fig 3);
+3. a crack grows only when G > G<sub>c</sub> (Griffith), and its speed follows
+   G − Γ = ηIv: it rises linearly with G, and a wider damage band (larger Γ) makes
+   it slower (Figs 4–5);
+4. at fixed grip every cell of new crack unloads the sample by the same amount
+   (Fig 6).
 
 ## 3. Model checks, step by step
 
 Each figure tests one piece of the model, from the material law up to a growing
-crack. No model setting was changed and no number was fitted.
+crack. No model setting was changed and no number was fitted. Set-up, method and
+all numbers for each check are in [docs/model_checks.md](docs/model_checks.md).
 
 <p align="center"><img src="figures/fig1_check_j2_plasticity.png" width="75%"></p>
 
@@ -231,7 +201,8 @@ where the material broke before it could yield further.
 - less energy is left to move the crack: the speed law G − Γ = ηIv (with the
   plastic work added to Γ) reproduces the speeds of Figure 8 within 1–12 %;
 - grid test: with half the cell size the band keeps the same physical width,
-  Γ changes by 0.4 % and the ductile-to-brittle speed ratio by 1 %.
+  Γ changes by 0.4 % and the ductile-to-brittle speed ratio by 1 %
+  ([details](docs/model_checks.md#grid-test)).
 
 <p align="center"><img src="figures/fig10_stress_strain_single_grain.png" width="75%"></p>
 
@@ -288,15 +259,14 @@ boundaries, bottom: stronger boundaries; thin grey start not simulated).
   other's periodic images.
 - **The plastic band is 1–2 cells wide.** Its width, Γ and the speed ratio are
   grid-converged, but its inner shape is only just resolved.
-- **Not in these results:** the formulation also allows moving grain boundaries,
-  a tension–compression split of the elastic energy (off here) and crystal
-  plasticity in place of von Mises; none of these is used in the runs shown.
+- **Not in these results:** moving grain boundaries, a tension–compression split
+  and crystal plasticity are part of the formulation but not used here
+  ([theory, Section 16](docs/theory.md#16-assumptions-and-limits)).
 - **The crack speed is a model speed:** the rate constant η is not a measured
   material value, so only speed ratios (ductile/brittle) have a direct meaning.
 - **Units are dimensionless:** stresses in units of the stiffness
-  (C<sub>11</sub> = 10000), lengths in cells, time in units of η. For real units,
-  the stress unit is C<sub>11</sub><sup>real</sup>/10000 and the length unit is
-  G<sub>c</sub><sup>real</sup> divided by the stress unit.
+  (C<sub>11</sub> = 10000), lengths in cells, time in units of η
+  ([conversion to real units](docs/theory.md#15-real-units)).
 
 ## Data
 
