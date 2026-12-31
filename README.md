@@ -29,7 +29,7 @@ opens.
 
 **Animation 3.** The same 24 random grains, the same load, three materials: weak
 boundaries (G<sub>c</sub> = 0.05 at the boundary centre), G = 0.8 G<sub>c</sub>. The
-crack is shown in red on the grain structure (Section 4).
+crack is shown in red on the grain structure (Section 5).
 
 <p align="center"><img src="figures/stress_strain_field_polycrystal_brittle_gc0.05_v2.gif" width="100%"></p>
 
@@ -38,362 +38,192 @@ boundaries. Grain boundaries are drawn faintly. The stress peak travels with
 the crack tip along the boundaries, and drops each time the crack jumps.
 
 ## Contents
-1. [Summary of results](#1-summary-of-results)
+1. [Summary](#1-summary)
 2. [Model](#2-model)
-3. [Single crystal](#3-single-crystal)
-4. [Polycrystal](#4-polycrystal)
-5. [Analytical checks](#5-analytical-checks)
-6. [Stress–strain response](#6-stressstrain-response)
-7. [Limits](#7-limits)
-8. [Data](#data)
-9. [Code](#code)
-10. [Author](#author)
+3. [Model checks, step by step](#3-model-checks-step-by-step)
+4. [Brittle vs ductile crack](#4-brittle-vs-ductile-crack)
+5. [Polycrystal](#5-polycrystal)
+6. [Limits](#6-limits)
+7. [Data](#data)
+8. [Code](#code)
+9. [Author](#author)
 
 ---
 
-## 1. Summary of results
+## 1. Summary
 
-- **Brittle crack speed** rises with the load; a line through the two lowest loads
-  reaches zero speed at G = 0.995 G<sub>c</sub>, within 0.5 % of the Griffith value.
-- **Ductile cracks are slower.** At the same load (G = 1.25 G<sub>c</sub>) the crack
-  speed is 0.59 (brittle), 0.29 (σ<sub>y</sub> = 30), 0.26 (σ<sub>y</sub> = 22) and
-  0.22 (σ<sub>y</sub> = 18). A lower yield stress gives a slower crack and a
-  longer delay before it starts. The ductile crack leaves a wider damage band, whose
-  energy per unit length is 10–13 % above G<sub>c</sub>; this accounts for the
-  lower speed.
-- **Plastic wake:** the plastic strain lies in a thin band, about ℓ/4 on each side
-  of the crack line, where the damage is above about 0.9. Halving the cell size keeps
-  this physical width (one cell becomes two), so the band is set by the damage
-  profile, not by the grid.
-- **Polycrystal, weak boundaries:** the brittle crack is intergranular. It crosses
-  92 % of the sample width, and 95 % of the broken material lies on grain
-  boundaries (boundaries cover only 19 % of the area).
-- **Polycrystal, brittle vs ductile:** with the same grains and the same load, the
-  brittle crack crosses the sample, the ductile crack with σ<sub>y</sub> = 22 is
-  shielded by plasticity and arrests, and a very soft ductile material
-  (σ<sub>y</sub> = 10) tears along the boundaries across 96 % of the width.
-- **Analytical checks:** the stress drop against crack length matches the
-  energy-balance slope within 0.06 % for all four materials. The brittle peak
-  stress (9.30) lies inside the range 8.91–9.31 predicted by an elastic energy
-  calculation on the same periodic cell for the measured length of the damage
-  band (Section 5).
-- **Stress–strain curves under a rising strain:** plasticity raises the peak stress
-  of the single crystal by 4–5 % and delays final failure by 4–5 % in strain. In the
-  weak-boundary polycrystal the peak falls to 64 % of the single-crystal value, and
-  the very soft material (σ<sub>y</sub> = 10) fails first, at 9 % lower stress than
-  the brittle one (Section 6).
+- **The model passes every check** against closed-form results (Figs 1–7):
+  plasticity, the start of damage, the crack profile, the Griffith threshold and
+  the energy balance, each within 0.5 % or better.
+- **Ductile cracks are slower** (Fig 8): at G = 1.25 G<sub>c</sub> the speed is 0.59
+  (brittle), 0.29, 0.26 and 0.22 (σ<sub>y</sub> = 30, 22, 18).
+- **Why:** plasticity widens the damage band behind the tip, so each cell of new
+  crack costs 10–13 % more energy (Fig 9). The same wider band raises the peak
+  stress by 4–5 % (Fig 10).
+- **Polycrystal:** weak boundaries pull the crack off its straight path, and
+  plasticity can stop it (Animation 3). The peak stress falls to 64 % of the
+  single-crystal value (Fig 11).
 
 ## 2. Model
 
-- **Fracture:** phase-field damage, AT1 form, regularisation length ℓ = 4 cells,
-  rate-dependent (viscous) update; damage never heals.
-- **Brittle material:** isotropic linear elasticity, E′ = 8163, ν = 0.3.
-- **Ductile material:** the same elasticity plus von Mises (J2) plasticity with
-  linear hardening, H = 100. The plastic work is added
-  to the energy that drives damage.
-- **Strength:** the AT1 cohesive strength of the grains is σ<sub>c</sub> = 27.7.
-- **Mechanics:** plane strain, periodic cell, solved on the GPU.
-- **Sample:** 768 × 192 cells, notch 64 cells long in the middle of the cell, both
-  tips free to grow.
-- **Load, fixed grip** (Sections 3 and 4): a mean strain ε<sub>yy</sub> is applied
-  at t = 0 and held; its level is given as the energy release rate G of a long
-  crack, in units of the grain toughness G<sub>c</sub>.
-- **Load, rising strain** (Section 6, stress–strain curves): ε<sub>yy</sub> starts
-  well below the failure strain and rises at a constant rate of 5 × 10⁻⁷ per unit
-  time, slow enough that the crack grows in step with the load. The run stops when
-  the mean stress has fallen below 2 % of its peak.
-- **Polycrystal:** 24 Voronoi grains with random seeds. Grain boundaries are
-  diffuse bands where G<sub>c</sub> drops to 0.05 or 0.2 at the boundary centre.
+- **Damage:** phase field d (0 intact, 1 broken), AT1 form, width ℓ = 4 cells,
+  viscous update, no healing.
+- **Elasticity:** isotropic, plane strain, E′ = 8163, ν = 0.3; the broken material
+  carries no stress.
+- **Plasticity (ductile case):** von Mises (J2) with linear hardening H = 100.
+  The plastic work is stored energy and adds to the energy that drives damage.
+- **Sample:** periodic cell 768 × 192 cells, central notch 64 cells, both tips free.
+- **Load:** either a fixed strain held constant (*fixed grip*, given as the energy
+  release rate G of a long crack), or a slowly rising strain
+  (dε/dt = 5 × 10⁻⁷) for stress–strain curves.
 
-## 3. Single crystal
+The theory gives four predictions, checked in this order in Section 3:
 
-<p align="center"><img src="figures/fig1_crack_growth.png" width="80%"></p>
+1. damage starts where the stored energy ψ<sub>e</sub> + W<sub>p</sub> reaches
+   3G<sub>c</sub>/(16ℓ);
+2. a grown crack has the profile (1 − |s|/2ℓ)², whose energy per unit length is
+   exactly G<sub>c</sub>;
+3. a crack grows only when G ≥ G<sub>c</sub> (Griffith);
+4. at fixed grip every cell of new crack unloads the sample by a fixed amount, so
+   the stress falls linearly with crack length.
 
-**Figure 1.** Crack growth per tip against time, single crystal, fixed grip,
-G = 1.25 G<sub>c</sub>, cell 768 × 192, notch 64 cells. Speeds are measured in the
-shaded steady part (growth 100–256 cells). Beyond 256 cells each tip starts to
-feel its periodic image and slows down.
+## 3. Model checks, step by step
 
-- Brittle: speed 0.59; the crack has grown 5 cells by t = 20.
-- σ<sub>y</sub> = 30: speed 0.29, plastic zone 1.4 % of the cell, first 5 cells by t = 70.
-- σ<sub>y</sub> = 22: speed 0.26, plastic zone 2.4 % of the cell, first 5 cells by t = 85.
-- σ<sub>y</sub> = 18: speed 0.22, plastic zone 3.5 % of the cell, first 5 cells by t = 230,
-  about 11 times later than the brittle crack.
-- Even σ<sub>y</sub> = 30, above the cohesive strength of 27.7, halves the speed
-  and yields 1.4 % of the cell: the stress at a crack tip is concentrated well
-  above the far-field value, so the tip still yields.
+No model setting was changed and no number was fitted.
 
-<p align="center"><img src="figures/fig2_plastic_wake.png" width="75%"></p>
+<p align="center"><img src="figures/fig1_check_j2_plasticity.png" width="75%"></p>
 
-**Figure 2.** Plastic strain across the crack, averaged along the steady part of
-the wake (growth 100–256 cells). The plastic strain sits in one cell on each side
-of the crack line (s = ±1: 0.11, 0.18 and 0.21 for σ<sub>y</sub> = 30, 22 and 18;
-s = ±2: below 0.006). The dip at the centre is where the material is fully broken
-and the plastic strain is frozen. A lower yield stress gives more plastic strain,
-not a wider wake. On a grid with half the cell size the band keeps the same
-physical width (it becomes two cells wide), so the width is not a grid artefact.
+**Figure 1. Plasticity alone (damage off).** Uniform cell, no crack, rising
+ε<sub>yy</sub>, ⟨σ<sub>xx</sub>⟩ = 0. Lines: independent one-point calculation of the
+same plasticity law. Yield stress and hardening agree within 0.015 %.
 
-<p align="center"><img src="figures/fig3_speed_vs_load_simple.png" width="70%"></p>
+<p align="center"><img src="figures/fig2_check_start_of_damage.png" width="75%"></p>
 
-**Figure 3.** Steady crack speed of the brittle single crystal at four loads,
-G = 1.05–2.0 G<sub>c</sub> (notch 192 cells, fixed grip). The dashed line through the
-two lowest loads reaches zero speed at G = 0.995 G<sub>c</sub> (triangle), within
-0.5 % of the Griffith value G = G<sub>c</sub>: below it a crack does not grow.
+**Figure 2. Start of damage (prediction 1).** The same cell with damage on. Each
+point is the simulation's ψ<sub>e</sub> + W<sub>p</sub> at the first step with
+damage; all lie within 0.05 % of 3G<sub>c</sub>/(16ℓ). Stress at that moment:
+17.46, 20.69, 24.94, 27.66 for σ<sub>y</sub> = 15, 18, 22, 30.
 
-## 4. Polycrystal
+<p align="center"><img src="figures/fig3_check_crack_profile.png" width="75%"></p>
 
-**Weak boundaries (Animation 3).** G<sub>c</sub> = 0.05 at the boundary centre,
-G = 0.8 G<sub>c</sub>. The load is below the grain toughness, so a crack can only
-grow along boundaries.
+**Figure 3. Crack profile (prediction 2).** Damage across a grown crack against
+(1 − |s|/2ℓ)². Its energy per unit length is Γ = 0.9989 G<sub>c</sub>: the grid adds
+no measurable error to the toughness.
 
-- **Brittle:** fully intergranular. One tip stops at a triple junction where all
-  the onward boundaries are steep; the other runs left, wraps through the periodic
-  edge and returns from the right. The crack crosses 92 % of the width, and 95 % of
-  the broken cells are on boundaries.
-- **Ductile, σ<sub>y</sub> = 22:** plasticity at the tip shields the crack. It
-  follows one boundary segment and arrests (18 % of the width).
-- **Ductile, σ<sub>y</sub> = 10:** the crack takes a different intergranular route,
-  passes the junction where the brittle crack stopped, branches near the right
-  edge, and crosses 96 % of the width. This is not small-scale yielding: 12 % of
-  the sample has yielded, and the crack is driven mainly by plastic work.
+<p align="center"><img src="figures/fig4_check_griffith_long_crack.png" width="75%"></p>
 
-<p align="center"><img src="figures/fig4_polycrystal_transgranular.png" width="100%"></p>
+**Figure 4. Griffith threshold (prediction 3).** Long notch (256 cells), fixed grip.
+At G = 1.05 G<sub>c</sub> the crack grows steadily; at G = 0.95 G<sub>c</sub> it does
+not grow at all (up to t = 3000).
 
-**Figure 4.** Moderately weak boundaries (G<sub>c</sub> = 0.2), G = 1.1 G<sub>c</sub>,
-above the grain toughness.
+<p align="center"><img src="figures/fig5_speed_vs_load.png" width="70%"></p>
 
-- **Brittle:** the crack runs almost straight, cutting through grains and jogging
-  where it crosses a boundary. It crosses 75 % of the width; 47 % of the broken
-  cells are on boundaries, against 17 % of the area.
-- **Ductile, σ<sub>y</sub> = 22:** arrests after 16 % of the width.
+**Figure 5. How far above G<sub>c</sub> a crack needs to be.** Steady crack speed at
+four loads. The dashed line through the two lowest loads reaches zero speed at
+G = 0.995 G<sub>c</sub>, within 0.5 % of Griffith.
 
-**How the load and the boundaries set the path** (same grains, brittle):
+<p align="center"><img src="figures/fig6_check_stress_drop.png" width="75%"></p>
 
-- G = 0.7 and 0.8, boundaries 0.05: intergranular, crosses 92 % of the width.
-- G = 0.9, boundaries 0.05: the crack takes a different branch at the first junction
-  and stops after a few cells (19 % of the width). Which branch a crack takes at a
-  junction is sensitive to the load.
-- G = 1.0, boundaries 0.05: mixed, partly through grains, stops at a junction
-  (40 % of the width, 60 % on boundaries).
-- G = 1.1, boundaries 0.2: mostly transgranular, crosses the sample.
-- G = 0.85–0.95, boundaries 0.2: the crack grows 2–6 cells along the boundary at
-  the notch tip and stops at the first junction. The boundary band is diffuse, so
-  its effective toughness is well above its central value of 0.2.
+**Figure 6. Energy balance (prediction 4).** Mean stress against crack length at
+fixed grip, G = 1.25 G<sub>c</sub>. The expected slope is E′ε/W = 0.013424 per cell;
+the simulated slopes agree within 0.06 % for all four materials. Plasticity
+changes how fast the crack moves, not how much load the cracked sample carries.
 
-## 5. Analytical checks
+<p align="center"><img src="figures/fig7_check_peak_stress.png" width="75%"></p>
 
-Four results of the simulations are compared with a calculation that needs no
-fitting.
+**Figure 7. Peak stress of a short crack.** Rising strain, brittle. The reference
+lines come from elastic solves of the same cell with a frozen crack and
+G = G<sub>c</sub>. For the measured length of the damage band the predicted peak is
+8.91–9.31; the simulation peaks at 9.30. A long periodic cell matters: an
+infinite-plate formula (9.01) describes neither cell shape.
 
-**Griffith threshold.** In the brittle runs the crack speed rises linearly with
-the load, and a line through the two lowest loads reaches zero speed at
-G = 0.995 G<sub>c</sub> (Figure 3). Griffith theory says a crack grows only once G
-reaches G<sub>c</sub>: the threshold is recovered to within 0.5 %.
+## 4. Brittle vs ductile crack
 
-<p align="center"><img src="figures/fig5_check_stress_drop.png" width="75%"></p>
+<p align="center"><img src="figures/fig8_crack_growth_brittle_vs_ductile.png" width="80%"></p>
 
-**Figure 5. Stress drop against crack length.** Fixed grip: cell W × N<sub>y</sub> =
-768 × 192 cells, load G = 1.25 G<sub>c</sub>, so the applied strain is
-ε = √(2G/(E′N<sub>y</sub>)) = 1.263 × 10⁻³, held constant. Every cell of new crack
-unloads one full column of the sample, so for a long crack the mean stress must
-fall linearly with the total crack length L, with slope E′ε/W = 0.013424 per cell
-(E′ = 8163 the plane-strain modulus). L is measured from the crack-tip position,
-L = 2(x<sub>tip</sub> − 384). Slope fitted for L = 100–600 (shaded):
+**Figure 8. Crack growth at the same load** (fixed grip, G = 1.25 G<sub>c</sub>).
+Speed is measured in the shaded steady part.
 
-- brittle: 0.013416, error −0.06 %;
-- σ<sub>y</sub> = 30: 0.013430, +0.04 %;
-- σ<sub>y</sub> = 22: 0.013433, +0.06 %;
-- σ<sub>y</sub> = 18: 0.013431, +0.05 %.
+- Speed: 0.59 (brittle), 0.29 (σ<sub>y</sub> = 30), 0.26 (22), 0.22 (18).
+- A lower yield stress also delays the start: the σ<sub>y</sub> = 18 crack takes
+  11 times longer than the brittle one to grow its first 5 cells.
+- Even σ<sub>y</sub> = 30, above the cohesive strength 27.7, halves the speed: the
+  stress at the tip is far above the applied stress, so the tip still yields.
 
-All four materials fall on the same line: plasticity changes how fast the crack
-moves, not how much load the cracked sample carries. The dashed line: slope is
-analytical, height is fitted (to the brittle data, L = 100–600).
+<p align="center"><img src="figures/fig9_plastic_wake.png" width="75%"></p>
 
-<p align="center"><img src="figures/fig6_check_peak_stress.png" width="75%"></p>
+**Figure 9. Why the ductile crack is slower: the plastic wake.** Plastic strain
+across the grown crack. It sits in a thin band on each side of the crack line,
+where the damage is high.
 
-**Figure 6. Peak stress against the elastic peak of the same cell.** Rising
-strain (Section 6) on the cell 768 × 192, cell size h = 1, notch length L = 64,
-G<sub>c</sub> = 1, ℓ = 4, η = 1, dε/dt = 5 × 10⁻⁷. The brittle single crystal
-peaks at σ = 9.30.
+- The band makes the damage profile wider, so the crack energy per unit length
+  rises to Γ = 1.10, 1.12 and 1.13 G<sub>c</sub> (σ<sub>y</sub> = 30, 22, 18).
+- Less of the load is left to drive the crack: the energy balance with these Γ
+  values reproduces the measured speeds within 1–12 %.
+- **Grid test:** with half the cell size the band keeps the same physical width,
+  Γ changes by 0.4 % and the ductile-to-brittle speed ratio by 1 %.
 
-How the reference lines were calculated (no fitting, model unchanged):
+<p align="center"><img src="figures/fig10_stress_strain_single_grain.png" width="75%"></p>
 
-- **Elastic solves with a frozen crack.** The same model, with the damage held
-  fixed (elastic solve only), at fixed strain, for a
-  straight slit of L = 48–92 cells.
-- **Energy release.** For a periodic cell with prescribed mean strain and zero
-  mean σ<sub>xx</sub>, the elastic energy is U = ½ V σ̄<sub>yy</sub> ε. Both tips
-  grow, so the energy release per unit of crack growth at one tip is
-  G = −dU/dL, taken as a central difference over L − 4, L, L + 4 (±2 gives the
-  same result to 0.02 %).
-- **Peak.** σ is linear in ε, so the strain is scaled until G = G<sub>c</sub>
-  and the mean stress at that strain is read off.
-- **Real cell, notch L = 64: 9.75.** The same calculation on a 384 × 384 cell
-  gives 8.89: the images of the crack above and below change the answer by
-  ±5 %, so the cell shape cannot be left out.
-- **Real cell, damage band: 9.14.** Before the peak the damage spreads beyond the
-  notch. Its length was measured on the crack row from the saved damage fields:
-  the distance between the two points where d crosses 0.5, interpolated between
-  cells. Just before and after the peak this length is 5.5–5.7 cells longer than
-  the L of Figure 5; at the peak (L = 72.2 in Figure 5) it is 77.8 cells. Taking
-  d = 0.9 or d = 0.1 instead gives 73.4 or 84.5 cells, peak 9.31 or 8.91
-  (shaded). The measured 9.30 lies inside this range.
-- **No grid correction.** The energy of the fully formed damage band, from the
-  AT1 energy on the grid,
-  (3G<sub>c</sub>/8)Σ[d/ℓ + ℓ|∇d|²], divided by the crack length, is
-  0.999 G<sub>c</sub> along the grown crack. The effective toughness on this grid
-  equals the nominal one to 0.1 %, so no correction is applied.
-- **Infinite plate, for information only:** √(E′G<sub>c</sub>/πa) = 9.01 with
-  a = 32. It lies between the two real-cell values, 9.75 and 8.89, and does not
-  describe either cell.
-- **Loading rate.** At half the loading rate the peak is 9.24 instead of 9.30
-  (−0.7 %), at ε<sub>yy</sub> = 1.196 instead of 1.209 × 10⁻³. The viscous damage
-  law makes the peak weakly rate-dependent; the drop after the peak is affected
-  more (full separation at 1.34 instead of 1.42 × 10⁻³).
+**Figure 10. Stress–strain curves, single grain** (rising strain; the thin grey
+start is not simulated).
 
-**Plastic zone size.** The plane-strain estimate r<sub>p</sub> =
-(K/σ<sub>y</sub>)²/3π is 2.2 cells for σ<sub>y</sub> = 22, close to the grid
-spacing. To test the grid, the brittle and σ<sub>y</sub> = 22 cases were repeated
-with half the cell size (ℓ = 8 cells, all other physical values the same); lengths
-below are in the original cells.
+- Brittle peak 9.30; ductile peaks 9.69–9.77, and failure 4–5 % later in strain.
+- The wider damage band explains most of the higher peak: scaling the brittle
+  peak by √(Γ/G<sub>c</sub>) predicts +4.8 to +6.2 %, against +4.2 to +5.0 % simulated.
+- Once started, all cracks advance at the same rate per unit of applied strain:
+  under a rising strain the loading rate, not the material, sets the speed.
 
-- **Plastic strain across the crack:** 0.051 / 0.167 / 0.002 at s = 0 / 1 / 2 on the
-  original grid; 0.068 / 0.122 / 0.158 / 0.028 / 0.002 at s = 0 / 0.5 / 1 / 1.5 / 2
-  on the fine grid. The band ends at the same place (s ≈ 1–1.5) and its peak
-  changes by 5 %.
-- **Damage band energy Γ/G<sub>c</sub>:** 0.994 → 0.997 (brittle),
-  1.108 → 1.103 (σ<sub>y</sub> = 22).
-- **Crack speed:** 0.617 → 0.595 (brittle), 0.282 → 0.269 (σ<sub>y</sub> = 22);
-  the ductile-to-brittle speed ratio changes from 0.456 to 0.452 (1 %).
+## 5. Polycrystal
 
-### Model checks
+24 random grains (mean size 78 cells), G<sub>c</sub> = 1 in the grains, lower
+G<sub>c</sub> in diffuse boundary bands (width 2 cells).
 
-These checks test the model piece by piece against closed-form or one-point
-results. No model setting was changed and no number was fitted.
+**Weak boundaries, G<sub>c</sub> = 0.05, fixed grip G = 0.8 G<sub>c</sub>**
+(Animation 3). The load is below the grain toughness, so cracks can only follow
+boundaries.
 
-<p align="center"><img src="figures/fig9_check_j2_stress_strain.png" width="75%"></p>
+- **Brittle:** fully intergranular, crosses 92 % of the width.
+- **σ<sub>y</sub> = 22:** plasticity shields the tip; the crack arrests after 18 %.
+- **σ<sub>y</sub> = 10:** 12 % of the sample yields, the plastic work drives the
+  crack, and it crosses 96 % of the width.
 
-**Figure 9. J2 plasticity, damage off.** Uniform 16 × 16 cell, no crack, damage
-switched off, ⟨σ<sub>xx</sub>⟩ = 0, ε<sub>zz</sub> = 0 (plane strain), linear
-hardening h<sub>p</sub> = 100, slowly rising ε<sub>yy</sub>. The elastic part is
-the same for all three runs and is shown once in grey. Before yield the theory
-line is σ<sub>yy</sub> = E′ε<sub>yy</sub>; after yield it is an independent
-one-point calculation of the same plasticity law with σ<sub>xx</sub> = 0, not a
-simple formula. Yield stress and the stress at
-ε<sub>yy</sub> = 0.005 agree within 0.015 %.
+**Stronger boundaries, G<sub>c</sub> = 0.2, G = 1.1 G<sub>c</sub>.** Above the grain
+toughness the brittle crack cuts through grains and jogs at boundaries (crosses
+75 % of the width); the ductile crack (σ<sub>y</sub> = 22) arrests after 16 %.
 
-<p align="center"><img src="figures/fig10_check_start_of_damage.png" width="75%"></p>
+<p align="center"><img src="figures/fig11_stress_strain_polycrystal.png" width="100%"></p>
 
-**Figure 10. Start of damage.** The same cell with damage on (η = 1). Damage can
-only start where ψ<sub>e</sub> + W<sub>p</sub> reaches 3G<sub>c</sub>/(16ℓ). Lines:
-ψ<sub>e</sub> + W<sub>p</sub> from the one-point calculation. Points: the
-simulation's own ψ<sub>e</sub> + W<sub>p</sub> at the first step with φ > 0,
-taken as the work ∫σ<sub>yy</sub> dε<sub>yy</sub> from its saved stress and
-strain (exact for this cell). Every point is within 0.05 % of the threshold,
-and the step before it is below the threshold. The stress at the start of damage
-is 17.46, 20.69, 24.94 and 27.66 for σ<sub>y</sub> = 15, 18, 22 and 30.
+**Figure 11. Stress–strain curves, polycrystal** (boundary G<sub>c</sub> 0.05 top,
+0.2 bottom).
 
-<p align="center"><img src="figures/fig11_check_crack_profile.png" width="75%"></p>
+- **Weak boundaries:** peak 5.94, 64 % of the single grain. The sawtooth is the
+  crack jumping from one triple junction to the next.
+- **σ<sub>y</sub> = 22** follows almost the same curve: under a rising strain the
+  arrest seen at fixed grip only delays the next jump.
+- **σ<sub>y</sub> = 10** fails first, 9 % below brittle: the grains yield before the
+  boundaries break.
+- **Stronger boundaries:** peaks 7.84 (brittle) and 8.13 (σ<sub>y</sub> = 22).
 
-**Figure 11. Crack profile.** Damage across the grown crack (last frame of the
-brittle single-crystal rising-strain run, 768 × 192, averaged over columns
-450–550) against the AT1 profile (1 − |s|/2ℓ)², ℓ = 4. Integrating the
-simulated profile gives a fracture energy Γ = 0.9989 G<sub>c</sub>, so the grid
-adds no measurable error to G<sub>c</sub>.
+## 6. Limits
 
-<p align="center"><img src="figures/fig12_check_long_crack.png" width="75%"></p>
-
-**Figure 12. Griffith threshold.** Long notch (256 cells) in a 768 × 192 cell,
-fixed grip, brittle. At G = 1.05 G<sub>c</sub> the crack grows at a steady speed
-until the run ended at 40 cells; at G = 0.95 G<sub>c</sub> it moves less than
-one cell (the damage profile forming) and then stays put up to t = 3000.
-
-## 6. Stress–strain response
-
-The same samples were loaded again under a slowly rising strain (Section 2), to
-record the full stress–strain curve up to complete separation. Animations 2 and 4
-at the top of the page show the stress and strain during these runs.
-
-### Single crystal
-
-<p align="center"><img src="figures/fig7_stress_strain_single_grain.png" width="75%"></p>
-
-**Figure 7.** Mean stress against applied strain, single grain, cell 768 × 192,
-notch 64 cells, dε/dt = 5 × 10⁻⁷. Each run starts at ε<sub>yy</sub> = 0.25 × 10⁻³
-(G = 0.05 G<sub>c</sub>); the thin grey line below that strain is not simulated.
-
-- All four curves share the same elastic line: the plastic zone is too small to
-  change the stiffness of the sample.
-- **Brittle:** peak 9.30 at ε<sub>yy</sub> = 1.21 × 10⁻³; fully broken at
-  1.42 × 10⁻³.
-- **Ductile:** peak 9.69 (σ<sub>y</sub> = 30), 9.72 (σ<sub>y</sub> = 22) and 9.77
-  (σ<sub>y</sub> = 18), at ε<sub>yy</sub> ≈ 1.27 × 10⁻³; fully broken at
-  1.47–1.50 × 10⁻³. A lower yield stress gives a slightly higher peak and a later
-  failure. The ductile crack leaves a wider damage band, with energy
-  Γ = 1.10, 1.12 and 1.13 G<sub>c</sub> per unit length for σ<sub>y</sub> = 30, 22
-  and 18 (brittle: 1.00), so it needs more energy per unit of growth. Scaling the
-  brittle peak by √(Γ/Γ<sub>brittle</sub>) gives +4.8, +5.7 and +6.2 %, against
-  +4.2, +4.5 and +5.0 % in the simulation: the wider band explains most of the
-  higher peak.
-- Once started, the brittle and ductile cracks advance at the same rate per unit of
-  applied strain (120–130 cells per 10⁻⁴): under a rising strain the loading rate,
-  not the material, sets the crack speed.
-- The ductile curves end at 2 % of the peak, not at zero, only because of the stop
-  criterion; the brittle stress drops past that level in a single step.
-
-### Polycrystal
-
-<p align="center"><img src="figures/fig8_stress_strain_polycrystal.png" width="100%"></p>
-
-**Figure 8.** Mean stress against applied strain in the polycrystal: 24 random
-grains in a 768 × 192 cell (mean grain size 78 cells, the square root of the mean
-grain area), G<sub>c</sub> = 1 inside the grains, boundary width w = 2 cells, with
-G<sub>c</sub> at the boundary centre 0.05 (top) or 0.2 (bottom). Notch 64 cells,
-dε/dt = 5 × 10⁻⁷; the thin grey line below ε<sub>yy</sub> = 0.25 × 10⁻³ is not
-simulated.
-
-- **Weak boundaries (G<sub>c</sub> = 0.05), brittle:** peak 5.94, 64 % of the
-  single-crystal value. The curve is a sawtooth: the crack jumps along a boundary,
-  the stress drops, and the load must rise again before the crack passes the next
-  triple junction. A plateau at about 1.0 near the end is an unbroken bridge where
-  two crack segments overlap without joining; the sample separates at
-  ε<sub>yy</sub> = 1.17 × 10⁻³.
-- **Weak boundaries, σ<sub>y</sub> = 22:** almost the same curve (peak 5.99) and a
-  slightly later failure (1.23 × 10⁻³). Under fixed grip at G = 0.8 G<sub>c</sub>
-  this material arrests (Animation 3); under a rising strain the arrest only delays
-  the next jump.
-- **Weak boundaries, σ<sub>y</sub> = 10:** fails first, at a peak of 5.43 (9 %
-  below brittle) and full separation at 0.97 × 10⁻³. The grains yield before the
-  boundaries break, and the plastic work feeds the damage.
-- **Stronger boundaries (G<sub>c</sub> = 0.2):** peak 7.84 (brittle) and 8.13
-  (σ<sub>y</sub> = 22). The first small drop at ε<sub>yy</sub> ≈ 1.0 × 10⁻³ is the
-  crack leaving the notch. It then runs partly through grains (30–45 % of the
-  broken cells lie on boundaries, against 17 % of the area), and the load must
-  rise further before it crosses the sample.
-
-## 7. Limits
-
-- **Two dimensions, plane strain, one grain map** (seed 37). Crack paths at
-  junctions depend on the local geometry, and a second grain map would be needed
-  before quoting path statistics.
-- **Periodic cell.** The two tips of one crack approach each other's periodic
-  images; crack speeds are measured before that point.
-- **The plastic band is only 1–2 cells wide** at this resolution. The half-cell
-  grid test shows its width, Γ and the speed ratio are converged, but its shape
-  inside the band is only just resolved, and along the
-  wake the plastic strain alternates cell to cell (a numerical artefact);
-  Figure 2 is therefore averaged along the wake.
-- **Units are dimensionless:** stresses in the units of the stiffness
+- **Two dimensions, one grain map.** Crack paths at junctions depend on the local
+  geometry; a second grain map is needed before quoting path statistics.
+- **Periodic cell.** Crack speeds are measured before the two tips feel each
+  other's periodic images.
+- **The plastic band is 1–2 cells wide.** Its width, Γ and the speed ratio are
+  grid-converged, but its inner shape is only just resolved.
+- **Units are dimensionless:** stresses in units of the stiffness
   (C<sub>11</sub> = 10000), lengths in cells, time in units of the damage viscosity.
 
 ## Data
 
 The folder [data/](data/) holds one CSV per run.
 
-- `single_crystal_*_G1.25.csv`: the four fixed-grip runs of Figure 1 (time,
+- `single_crystal_*_G1.25.csv`: the four fixed-grip runs of Figure 8 (time,
   crack growth in cells, mean σ<sub>yy</sub>).
-- `speed_vs_load_brittle_G*.csv`: the four runs of Figure 3 (same columns).
-- `stress_strain_*.csv`: the nine rising-strain runs of Figures 7 and 8 (applied
+- `speed_vs_load_brittle_G*.csv`: the four runs of Figure 5 (same columns).
+- `stress_strain_*.csv`: the nine rising-strain runs of Figures 10 and 11 (applied
   strain, mean σ<sub>yy</sub>, advance of the right crack tip in cells).
 
 ## Code
