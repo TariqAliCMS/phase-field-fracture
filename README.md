@@ -15,7 +15,7 @@ clock. The ductile crack (bottom, σ<sub>y</sub> = 22) drags a plastic wake (pur
 core) and runs at less than half the brittle speed. The thin section in the middle
 of the ductile crack is the original notch, cut before any load was applied.
 
-<p align="center"><img src="figures/stress_strain_pair_single_crystal.gif" width="100%"></p>
+<p align="center"><img src="figures/stress_strain_pair_single_crystal_v2.gif" width="100%"></p>
 
 **Animation 2.** Brittle and ductile (σ<sub>y</sub> = 22) single crystal under the
 same rising strain. The ductile crack starts later, at a higher stress, and
@@ -23,7 +23,7 @@ carries a purple plastic wake. Once started, both cracks advance at the same rat
 per unit of applied strain (120–130 cells per 10⁻⁴): under a rising strain the
 loading rate, not the material, sets the crack speed.
 
-<p align="center"><img src="figures/stress_strain_field_single_crystal_ductile_sy22.gif" width="100%"></p>
+<p align="center"><img src="figures/stress_strain_field_single_crystal_ductile_sy22_v2.gif" width="100%"></p>
 
 **Animation 3.** Stress σ<sub>yy</sub> (top) and strain ε<sub>yy</sub> (middle) in
 the ductile single crystal (σ<sub>y</sub> = 22). The white line marks the crack
@@ -39,7 +39,7 @@ opens.
 boundaries (G<sub>c</sub> = 0.05 at the boundary centre), G = 0.8 G<sub>c</sub>. The
 crack is shown in red on the grain structure (Section 4).
 
-<p align="center"><img src="figures/stress_strain_field_polycrystal_brittle_gc0.05.gif" width="100%"></p>
+<p align="center"><img src="figures/stress_strain_field_polycrystal_brittle_gc0.05_v2.gif" width="100%"></p>
 
 **Animation 5.** Stress and strain in the brittle polycrystal with weak
 boundaries. Grain boundaries are drawn faintly. The stress peak travels with
